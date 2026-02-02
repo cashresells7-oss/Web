@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Free Subtitle Remover</title>
+  <script src="https://unpkg.com/@ffmpeg/ffmpeg@0.12.4/dist/ffmpeg.min.js"></script>
+</head>
+<body style="font-family:sans-serif;background:#111;color:white;text-align:center;padding:40px;">
+  <h1>🎬 Free Video Subtitle Remover</h1>
+  <p>Removes subtitle tracks from MP4 / MKV (not burned-in text)</p>
+
+  <input type="file" id="videoInput" accept="video/*"><br><br>
+  <button onclick="removeSubs()">Remove Subtitles</button>
+  <p id="status"></p>
+
+  <script>
+    const { createFFmpeg, fetchFile } = FFmpeg;
+    const ffmpeg = createFFmpeg({ log: true });
+
+    async function removeSubs() {
+      const fileInput = document.getElementById("videoInput");
+      const status = document.getElementById("status");
+
+      if (!fileInput.files.length) {
+        alert("Upload a video first!");
+        return;
+      }
+
+      status.textContent = "Loading FFmpeg...";
+      await ffmpeg.load();
+
+      const file = fileInput.files[0];
+      ffmpeg.FS("writeFile", file.name, await fetchFile(file));
+
+      status.textContent = "Removing subtitles...";
+      await ffmpeg.run(
+        "-i", file.name,
+        "-map", "0:v",
+        "-map", "0:a?",
+        "-c", "copy",
+        "output.mp4"
+      );
+
+      const data = ffmpeg.FS("readFile", "output.mp4");
+      const videoURL = URL.createObjectURL(new Blob([data.buffer], { type: "video/mp4" }));
+
+      const a = document.createElement("a");
+      a.href = videoURL;
+      a.download = "no_subtitles.mp4";
+      a.click();
+
+      status.textContent = "Done! Download started.";
+    }
+  </script>
+</body>
+</html>
